@@ -15,7 +15,7 @@ export default class IconSearchComponent extends SearchComponent {
 
 	constructor(containerEl: HTMLElement) {
 		super(containerEl);
-		this.onChange(() => void this.dispatchResults());
+		this.onChange(() => this.dispatchResults());
 	}
 
 	/**
@@ -27,7 +27,7 @@ export default class IconSearchComponent extends SearchComponent {
 		if (emojiMode !== undefined) this.emojiMode = emojiMode;
 		if (keywordMode !== undefined) this.keywordMode = keywordMode;
 		this.updatePlaceholder();
-		void this.dispatchResults();
+		this.dispatchResults();
 		return this;
 	}
 
@@ -52,21 +52,24 @@ export default class IconSearchComponent extends SearchComponent {
 		}
 	}
 
-	private async dispatchResults(): Promise<void> {
+	private dispatchResults(): void {
 		if (!this.searchCallback) return;
 
-		const query = this.getValue();
-		if (!query) {
-			this.searchCallback(query, []);
-			return;
-		}
-		
-		const queryLower = query.toLowerCase();
-		const fuzzySearch = prepareFuzzySearch(query);
+		const query = this.getValue().trim();
 		const allIconEntries = [
 			...(this.iconMode ? ICONS : []),
 			...(this.emojiMode ? EMOJIS : []),
 		];
+		if (!query) {
+			// Browse the enabled collections without running a fuzzy search.
+			const catalog = allIconEntries.map<IconSearchResult>(([id, [name, keywords]]) => [id, name, keywords, 0]);
+			catalog.sort((a, b) => a[1].localeCompare(b[1]));
+			this.searchCallback(query, catalog);
+			return;
+		}
+
+		const queryLower = query.toLowerCase();
+		const fuzzySearch = prepareFuzzySearch(query);
 		const allKeywords = new Set<string>([
 			...(this.iconMode ? ICON_KEYWORDS : []),
 			...(this.emojiMode ? EMOJI_KEYWORDS : []),

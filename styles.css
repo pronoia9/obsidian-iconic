@@ -273,6 +273,11 @@ a.tag {
 }
 
 /* Search result */
+.iconic-search-result[aria-current="true"] {
+	background-color: var(--background-modifier-hover);
+	outline: 1px solid var(--interactive-accent);
+	outline-offset: -1px;
+}
 .iconic-search-result > * {
 	height: var(--icon-size);
 	--icon-size: var(--icon-xl);

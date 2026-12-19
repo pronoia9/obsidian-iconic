@@ -201,6 +201,7 @@ export default class IconicPlugin extends Plugin {
 	suggestionIconManager?: SuggestionIconManager;
 	suggestionDialogIconManager?: SuggestionDialogIconManager;
 	dialogCommands: Command[] = [];
+	readonly openIconPickers = new Set<IconPicker>();
 	private isSaving = false;
 
 	/**
@@ -1319,6 +1320,8 @@ export default class IconicPlugin extends Plugin {
 	 * @override
 	 */
 	onunload(): void {
+		// A picker left open across a reload would save through the old plugin instance.
+		for (const picker of this.openIconPickers) picker.close();
 		this.menuManager?.unload();
 		this.ruleManager?.unload();
 		this.appIconManager?.unload();

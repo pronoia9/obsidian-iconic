@@ -5,7 +5,7 @@ import RuleEditor from 'src/dialogs/RuleEditor.js';
 import CalloutComponent from 'src/components/CalloutComponent.js';
 import IconColorComponent from 'src/components/IconColorComponent.js';
 import IconColorResetComponent from 'src/components/IconColorResetComponent.js';
-import IconSearchComponent, { IconSearchResult } from 'src/components/IconSearchComponent.js';
+import IconSearchComponent from 'src/components/IconSearchComponent.js';
 import IconSearchResultsSetting from 'src/components/IconSearchResultsSetting.js';
 import ToggleButtonComponent from 'src/components/ToggleButtonComponent.js';
 
@@ -45,7 +45,7 @@ export default class IconPicker extends Modal {
 	private searchField!: IconSearchComponent;
 
 	// State
-	private searchResults: IconSearchResult[] = [];
+	private firstMatch?: string;
 
 	private constructor(
 		plugin: IconicPlugin,
@@ -143,12 +143,9 @@ export default class IconPicker extends Modal {
 			this.colorPicker.showColorOptions(x, y);
 		}
 		// Search field
-		else if (event.target === this.searchField.inputEl && event.key === 'Enter') {
-			const [firstResultIcon] = this.searchResults.first() ?? [];
-			if (firstResultIcon) {
-				event.preventDefault();
-				this.closeAndSave(firstResultIcon, this.color);
-			}
+		else if (event.target === this.searchField.inputEl && event.key === 'Enter' && this.firstMatch) {
+			event.preventDefault();
+			this.closeAndSave(this.firstMatch, this.color);
 		}
 	}
 
@@ -279,13 +276,13 @@ export default class IconPicker extends Modal {
 			.addComponent(controlEl => new IconSearchComponent(controlEl)
 				.setPlaceholder(STRINGS.iconPicker.searchIcons)
 				.onSearch((query, results) => {
-					// If query is blank, just show the current icon
+					// Keep the current icon handy without using it as a search filter.
+					this.firstMatch = query ? results[0]?.[0] : undefined;
 					if (!query && this.icon) {
-						const [name] = ICONS.get(this.icon) ?? [this.icon];
-						void this.resultsSetting.setResults([[this.icon, name, [], 0]]);
-						return;
+						const current = results.findIndex(([id]) => id === this.icon);
+						if (current > 0) results.unshift(...results.splice(current, 1));
 					}
-					void this.resultsSetting.setResults(results);
+					this.resultsSetting.setResults(results, !query);
 				})
 				.then(component => this.searchField = component)
 			);
@@ -296,6 +293,7 @@ export default class IconPicker extends Modal {
 			.setLimit(this.plugin.settings.maxSearchResults)
 			.setColor(this.color ?? null)
 			.forEach((iconButton, [id, name, keywords]) => {
+				iconButton.extraSettingsEl.setAttribute('aria-current', String(id === this.icon));
 				const tooltip = name + '\n' + keywords.slice(0, 3).join(' • ');
 				iconButton
 					.onClick(() => this.closeAndSave(id, this.color))
@@ -316,25 +314,16 @@ export default class IconPicker extends Modal {
 				}
 			});
 
-		// Auto-select the most useful mode
-		if (this.icon) {
-			if (ICONS.has(this.icon)) {
-				dialogState.iconMode = true;
-				this.searchField.setValue(ICONS.get(this.icon)?.[0] ?? '');
-			} else if (EMOJIS.has(this.icon)) {
-				dialogState.emojiMode = true;
-				this.searchField.setValue(EMOJIS.get(this.icon)?.[0] ?? '');
-			} else {
-				this.searchField.setValue(this.icon);
-			}
-		} else if (!dialogState.iconMode && !dialogState.emojiMode) {
-			dialogState.iconMode = true;
-		}
+		// Enable the current icon's collection, leaving the search field empty.
+		if (this.icon && ICONS.has(this.icon)) dialogState.iconMode = true;
+		if (this.icon && EMOJIS.has(this.icon)) dialogState.emojiMode = true;
+		if (!dialogState.iconMode && !dialogState.emojiMode) dialogState.iconMode = true;
 		this.searchField.setModes({
 			iconMode: dialogState.iconMode,
 			emojiMode: dialogState.emojiMode,
 			keywordMode: this.plugin.isSettingEnabled('useSearchKeywords'),
 		});
+		this.updateTitle();
 
 		// Match styling of bookmark edit dialog
 		const buttonContainerEl = this.modalEl.createDiv({ cls: 'modal-button-container' });
@@ -364,6 +353,7 @@ export default class IconPicker extends Modal {
 			.setClass('iconic-mode-button')
 			.onChange(on => {
 				dialogState.iconMode = on;
+				void this.plugin.saveSettings();
 				this.updateTitle();
 				this.searchField.setModes({ iconMode: on });
 			});
@@ -376,6 +366,7 @@ export default class IconPicker extends Modal {
 			.setClass('iconic-mode-button')
 			.onChange(on => {
 				dialogState.emojiMode = on;
+				void this.plugin.saveSettings();
 				this.updateTitle();
 				this.searchField.setModes({ emojiMode: on });
 			});
@@ -399,8 +390,8 @@ export default class IconPicker extends Modal {
 			: ['mod-cta']
 		);
 
-		// Hack to guarantee initial focus
-		activeWindow.requestAnimationFrame(() => this.searchField.inputEl.select());
+		this.plugin.openIconPickers.add(this);
+		activeWindow.requestAnimationFrame(() => this.searchField.inputEl.focus());
 	}
 
 	private updateTitle(): void {
@@ -499,7 +490,8 @@ export default class IconPicker extends Modal {
 	 * @override
 	 */
 	onClose(): void {
+		this.plugin.openIconPickers.delete(this);
+		this.resultsSetting.disconnect();
 		this.contentEl.empty();
-		void this.plugin.saveSettings(); // Save any changes to dialogState
 	}
 }

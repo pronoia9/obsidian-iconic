@@ -215,11 +215,8 @@ export default class FileIconManager extends IconManager {
 	 */
 	private onContextMenu(...fileIds: string[]): void {
 		this.plugin.menuManager?.closeAndFlush();
-		const files: FileItem[] = [];
+		const files = fileIds.map(id => this.plugin.getFileItem(id));
 		const firstFile = files.first();
-		for (const fileId of fileIds) {
-			files.push(this.plugin.getFileItem(fileId));
-		}
 
 		// Change icon(s)
 		const changeTitle = files.length === 1
