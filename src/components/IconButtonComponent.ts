@@ -1,5 +1,6 @@
-import { ExtraButtonComponent, TooltipOptions, displayTooltip, setIcon } from 'obsidian';
+import { ExtraButtonComponent, TooltipOptions, displayTooltip } from 'obsidian';
 import ColorUtils from 'src/utils/ColorUtils.js';
+import { setScopedIcon } from 'src/utils/setScopedIcon.js';
 import { ICONS, EMOJIS } from 'src/IconicPlugin.js';
 
 const DEFAULT_ICON = 'lucide-file';
@@ -35,7 +36,7 @@ export default class IconButtonComponent extends ExtraButtonComponent {
 		iconId ??= DEFAULT_ICON;
 		if (ICONS.has(iconId)) {
 			this.emojiEl = null;
-			setIcon(this.extraSettingsEl, iconId);
+			setScopedIcon(this.extraSettingsEl, iconId);
 			this.iconEl = this.extraSettingsEl.find('.svg-icon');
 		} else if (EMOJIS.has(iconId)) {
 			this.iconEl = null;

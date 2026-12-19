@@ -32,7 +32,6 @@ export default class RibbonIconManager extends IconManager {
 				const firstItem = ribbonItems.first();
 				// @ts-expect-error (Private API)
 				if (firstItem && item.iconEl.childElementCount > 0) { // Ribbon Divider compatibility
-					item.setIcon(firstItem.icon);
 					// @ts-expect-error (Private API)
 					this.refreshIcon(firstItem, item.iconEl);
 					ribbonItems.shift();
@@ -71,7 +70,6 @@ export default class RibbonIconManager extends IconManager {
 				this.plugin.menuManager?.forSection('', item => {
 					const ribbonItem = firstRibItem[0];
 					if (ribbonItem) {
-						item.setIcon(ribbonItem.icon);
 						// @ts-expect-error (Private API)
 						this.refreshIcon(ribbonItem, item.iconEl);
 						firstRibItem.shift();

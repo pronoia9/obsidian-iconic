@@ -43,7 +43,6 @@ export default class RuleSetting extends Setting {
 
 		// BUTTON: Rule icon
 		this.iconEl = new ExtraButtonComponent(this.settingEl)
-			.setIcon(rule.icon ?? rule.iconDefault ?? 'lucide-file')
 			.setTooltip(STRINGS.iconPicker.changeIcon)
 			.onClick(() => this.iconClickCallback?.())
 			.extraSettingsEl;

@@ -500,7 +500,6 @@ export default class RuleEditor extends Modal {
 
 		// BUTTON: Rule icon
 		nameSetting.addExtraButton(button => { button
-			.setIcon(this.rule.icon ?? this.plugin.ruleManager!.getPageIcon(this.page))
 			.setTooltip(STRINGS.iconPicker.changeIcon)
 			.onClick(() => IconPicker.openSingle(this.plugin, this.rule, (newIcon, newColor) => {
 				this.iconManager.refreshIcon({

@@ -3,6 +3,7 @@ import IconicPlugin, { Item, Icon, ICONS, EMOJIS } from 'src/IconicPlugin.js';
 import { buildColorMenu } from 'src/components/IconColorMenu.js';
 import MenuManager from 'src/managers/MenuManager.js';
 import ColorUtils from 'src/utils/ColorUtils.js';
+import { setScopedIcon } from 'src/utils/setScopedIcon.js';
 
 /**
  * Base class for all icon managers.
@@ -42,7 +43,7 @@ export default abstract class IconManager {
 
 		if (item.icon) {
 			if (ICONS.has(item.icon)) {
-				setIcon(iconEl, item.icon);
+				setScopedIcon(iconEl, item.icon);
 			} else if (EMOJIS.has(item.icon)) {
 				iconEl.empty();
 				const emojiEl = iconEl.createDiv({ cls: 'iconic-emoji', text: item.icon });
@@ -51,14 +52,14 @@ export default abstract class IconManager {
 			iconEl.show();
 		} else if (iconEl.hasClass('collapse-icon')) {
 			if (this.plugin.settings.showAllFolderIcons && 'iconDefault' in item && item.iconDefault) {
-				setIcon(iconEl, item.iconDefault);
+				setScopedIcon(iconEl, item.iconDefault);
 			} else {
 				setIcon(iconEl, 'right-triangle');
 				iconEl.removeClass('iconic-icon');
 			}
 			iconEl.show();
 		} else if ('iconDefault' in item && item.iconDefault) {
-			setIcon(iconEl, item.iconDefault);
+			setScopedIcon(iconEl, item.iconDefault);
 			iconEl.show();
 		} else {
 			iconEl.removeClass('iconic-icon');
