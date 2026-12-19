@@ -31,6 +31,8 @@ Secondary-click an item from the list above, then click `Change icon` from the m
 
 Every icon is searchable by name and keywords, which you can view by hovering over (or long-touching) that icon. You can filter between icons and/or emojis by clicking the toggle buttons at the bottom. When you're ready, click an icon to select it immediately.
 
+When Paste Mode provides light and dark versions of the same icon, the picker shows only the version for your current theme. Switching themes leaves your saved icon choices unchanged.
+
 To recolor an icon you assigned, secondary-click the item and choose `Change color`. This option appears only when at least one selected item has an assigned icon or emoji. It skips items with only a default icon or an icon supplied by a rule.
 
 The ten presets follow your [Obsidian theme](https://docs.obsidian.md/css/colors), including its accent color. Choose `Custom color…` to pick a fixed color or enter a hex code.

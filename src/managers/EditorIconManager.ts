@@ -11,6 +11,8 @@ import IconPicker from 'src/dialogs/IconPicker.js';
  * Handles icons in the editor window of Markdown tabs.
  */
 export default class EditorIconManager extends IconManager {
+	private static readonly tagsSelector = '.metadata-property[data-property-key="tags"] .multi-select-container';
+
 	constructor(plugin: IconicPlugin) {
 		super(plugin);
 
@@ -101,7 +103,7 @@ export default class EditorIconManager extends IconManager {
 		this.observeProperties(propsEl, view, true);
 
 		// `tags` property
-		const tagsEl: HTMLElement = propsEl.find('.metadata-property[data-property-key="tags"] .multi-select-container');
+		const tagsEl = propsEl.find(EditorIconManager.tagsSelector);
 		if (!tagsEl) return;
 		this.observeTagsProperty(tagsEl, view);
 	}
@@ -199,9 +201,14 @@ export default class EditorIconManager extends IconManager {
 		// @ts-expect-error
 		const propsEl: HTMLElement = view.metadataEditor?.propertyListEl;
 		const props = this.plugin.getPropertyItems(unloading);
+		if (unloading) {
+			this.stopMutationObserver(view.containerEl);
+			this.stopMutationObserver(propsEl?.find(EditorIconManager.tagsSelector) ?? null);
+		}
 		this.observeProperties(propsEl, view, false);
 		this.refreshPropertyIcons(props, view);
-		this.observeProperties(propsEl, view, true);
+		// An old observer would redraw every icon the new instance replaces.
+		if (!unloading) this.observeProperties(propsEl, view, true);
 
 		// Refresh `tags` property
 		const tags = this.plugin.getTagItems(unloading);

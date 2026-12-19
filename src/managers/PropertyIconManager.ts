@@ -140,7 +140,8 @@ export default class PropertyIconManager extends IconManager {
 			}
 		}
 
-		// Restart observers
+		// Keep observers disconnected when handing these panes to a new instance.
+		if (unloading) return;
 		this.setMutationsObserver(this.allPropsContainerEl, {
 			subtree: true,
 			childList: true,

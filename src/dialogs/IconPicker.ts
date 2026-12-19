@@ -1,4 +1,4 @@
-import { ButtonComponent, Hotkey, Modal, Platform, Setting } from 'obsidian';
+import { ButtonComponent, EventRef, Hotkey, Modal, Platform, Setting } from 'obsidian';
 import IconicPlugin, { Category, Item, ICONS, EMOJIS, STRINGS } from 'src/IconicPlugin.js';
 import { RuleItem } from 'src/managers/RuleManager.js';
 import RuleEditor from 'src/dialogs/RuleEditor.js';
@@ -46,6 +46,8 @@ export default class IconPicker extends Modal {
 
 	// State
 	private firstMatch?: string;
+	private darkMode = this.app.isDarkMode();
+	private themeListener?: EventRef;
 
 	private constructor(
 		plugin: IconicPlugin,
@@ -176,6 +178,14 @@ export default class IconPicker extends Modal {
 		new IconPicker(plugin, items, null, multiCallback).open();
 	}
 
+	// Paste Mode registers both variants. Keep unpaired icons and leave the
+	// shared registry and saved assignments intact.
+	private pickerIconId(id: string | null | undefined): string | null | undefined {
+		if (!id?.startsWith('pasteIcons-') || id.endsWith('-dark') === this.darkMode) return id;
+		const counterpart = this.darkMode ? id + '-dark' : id.slice(0, -5);
+		return ICONS.has(counterpart) ? counterpart : id;
+	}
+
 	/**
 	 * @override
 	 */
@@ -265,11 +275,13 @@ export default class IconPicker extends Modal {
 			)
 			.addComponent(controlEl => new IconSearchComponent(controlEl)
 				.setPlaceholder(STRINGS.iconPicker.searchIcons)
-				.onSearch((query, results) => {
+				.onSearch((query, matches) => {
+					const results = matches.filter(([id]) => this.pickerIconId(id) === id);
 					// Keep the current icon handy without using it as a search filter.
 					this.firstMatch = query ? results[0]?.[0] : undefined;
 					if (!query && this.icon) {
-						const current = results.findIndex(([id]) => id === this.icon);
+						const selected = this.pickerIconId(this.icon);
+						const current = results.findIndex(([id]) => id === selected);
 						if (current > 0) results.unshift(...results.splice(current, 1));
 					}
 					this.resultsSetting.setResults(results, !query);
@@ -283,7 +295,7 @@ export default class IconPicker extends Modal {
 			.setLimit(this.plugin.settings.maxSearchResults)
 			.setColor(this.color ?? null)
 			.forEach((iconButton, [id, name, keywords]) => {
-				iconButton.extraSettingsEl.setAttribute('aria-current', String(id === this.icon));
+				iconButton.extraSettingsEl.setAttribute('aria-current', String(id === this.pickerIconId(this.icon)));
 				const tooltip = name + '\n' + keywords.slice(0, 3).join(' • ');
 				iconButton
 					.onClick(() => this.closeAndSave(id, this.color))
@@ -381,6 +393,12 @@ export default class IconPicker extends Modal {
 		);
 
 		this.plugin.openIconPickers.add(this);
+		this.themeListener = this.app.workspace.on('css-change', () => {
+			const darkMode = this.app.isDarkMode();
+			if (darkMode === this.darkMode) return;
+			this.darkMode = darkMode;
+			this.searchField.onChanged();
+		});
 		activeWindow.requestAnimationFrame(() => this.searchField.inputEl.focus());
 	}
 
@@ -480,6 +498,7 @@ export default class IconPicker extends Modal {
 	 * @override
 	 */
 	onClose(): void {
+		if (this.themeListener) this.app.workspace.offref(this.themeListener);
 		this.plugin.openIconPickers.delete(this);
 		this.resultsSetting.disconnect();
 		this.contentEl.empty();
