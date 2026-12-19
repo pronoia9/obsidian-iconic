@@ -151,8 +151,12 @@ export default class FileIconManager extends IconManager {
 					: 'lucide-folder-open';
 			}
 
+			// Only folders need a second icon slot beside the expand/collapse arrow.
+			const useSeparateIcon = page === 'folder'
+				&& !this.plugin.settings.minimalFolderIcons
+				&& (this.plugin.settings.showAllFolderIcons || rule.icon || rule.iconDefault);
 			let folderIconEl = selfEl.find(':scope > .iconic-sidekick:not(.tree-item-icon)');
-			if (this.plugin.settings.minimalFolderIcons || !this.plugin.settings.showAllFolderIcons && !rule.icon && !rule.iconDefault) {
+			if (!useSeparateIcon) {
 				folderIconEl?.remove();
 			} else {
 				const arrowColor = rule.icon || rule.iconDefault ? null : rule.color;
