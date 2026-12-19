@@ -17,6 +17,9 @@
 		"removeIcons": "Hapus {#} ikon",
 		"resetColor": "Atur ulang warna",
 		"resetColors": "Atur ulang {#} warna",
+		"defaultColor": "Bawaan",
+		"noColor": "Tanpa warna",
+		"customColor": "Warna khusus",
 		"editRule": "Edit aturan..."
 	},
 	"iconPicker": {
@@ -51,7 +54,8 @@
 			"blue": "Biru",
 			"purple": "Ungu",
 			"pink": "Merah muda",
-			"gray": "Abu-abu"
+			"gray": "Abu-abu",
+			"accent": "Aksen"
 		}
 	},
 	"usageChecker": {

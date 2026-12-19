@@ -17,6 +17,9 @@
 		"removeIcons": "アイコンを {#} 個削除",
 		"resetColor": "色をリセット",
 		"resetColors": "色を {#} 個リセット",
+		"defaultColor": "デフォルト",
+		"noColor": "なし",
+		"customColor": "カスタムカラー",
 		"editRule": "ルールを編集…"
 	},
 	"iconPicker": {
@@ -51,7 +54,8 @@
 			"blue": "青",
 			"purple": "紫",
 			"pink": "ピンク",
-			"gray": "灰色"
+			"gray": "灰色",
+			"accent": "アクセント"
 		}
 	},
 	"usageChecker": {

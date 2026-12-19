@@ -122,6 +122,8 @@ export default class TagIconManager extends IconManager {
 			}))
 		);
 
+		this.addColorMenu([tag], menu);
+
 		// Remove icon / Reset color
 		if (tag.icon || tag.color) {
 			menu?.addItem(menuItem => menuItem

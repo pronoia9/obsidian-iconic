@@ -87,7 +87,7 @@ export default class SuggestionIconManager extends IconManager {
 		const fileId = value.file.path;
 		const file = this.plugin.getFileItem(fileId);
 		if (!file) return;
-		const rule = this.plugin.ruleManager?.checkRuling('file', fileId) ?? file;
+		const rule = this.plugin.ruleManager?.getDisplayRule('file', fileId) ?? file;
 
 		el.addClass('iconic-item');
 		const iconContainerEl = el.find(':scope > .suggestion-icon')

@@ -265,6 +265,8 @@ export default class AppIconManager extends IconManager {
 			}))
 		);
 
+		this.addColorMenu([appItem], menu);
+
 		// Remove icon / Reset color
 		if (appItem.icon || appItem.color) {
 			menu?.addItem(menuItem => menuItem

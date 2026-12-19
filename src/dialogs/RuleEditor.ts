@@ -297,18 +297,6 @@ const MONTH_VALUES = [
 	12,
 ];
 
-const COLOR_VALUES = [
-	'red',
-	'orange',
-	'yellow',
-	'green',
-	'cyan',
-	'blue',
-	'purple',
-	'pink',
-	'gray'
-];
-
 const SOURCE_OPERATORS: Record<string, string[]> = {
 	icon: [...ICON_OPERATORS, ...VALUE_OPERATORS],
 	color: [...COLOR_OPERATORS, ...VALUE_OPERATORS],
@@ -844,7 +832,7 @@ export default class RuleEditor extends Modal {
 				break;
 			}
 			case 'color': {
-				dropdownValues = COLOR_VALUES;
+				dropdownValues = Object.keys(STRINGS.iconPicker.colors);
 				dropdownLabels = STRINGS.iconPicker.colors;
 				break;
 			}

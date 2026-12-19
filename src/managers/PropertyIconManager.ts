@@ -197,6 +197,8 @@ export default class PropertyIconManager extends IconManager {
 			})
 		);
 
+		this.addColorMenu(selectedProps.length > 1 ? selectedProps : [clickedProp]);
+
 		// Remove icon(s) / Reset color(s)
 		const anySelectedIcons = selectedProps.some(file => file.icon);
 		const anySelectedColors = selectedProps.some(file => file.color);

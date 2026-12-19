@@ -258,7 +258,7 @@ export default class EditorIconManager extends IconManager {
 
 		// Get file and/or rule icon
 		const file = this.plugin.getFileItem(view.file.path);
-		const rule = this.plugin.ruleManager?.checkRuling('file', file.id) ?? file;
+		const rule = this.plugin.ruleManager?.getDisplayRule('file', file.id) ?? file;
 		if (!rule.icon && !rule.color) file.iconDefault = null;
 
 		// Refresh icon
@@ -290,6 +290,7 @@ export default class EditorIconManager extends IconManager {
 						});
 					})
 				);
+				this.addColorMenu([file], menu);
 				if (file.icon || file.color) menu.addItem(item => item
 					.setTitle(STRINGS.menu.removeIcon)
 					.setIcon('lucide-image-minus')
@@ -475,6 +476,8 @@ export default class EditorIconManager extends IconManager {
 			}))
 		);
 
+		this.addColorMenu([prop]);
+
 		// Remove icon / Reset color
 		if (prop.icon || prop.color) {
 			this.plugin.menuManager?.addItem(item => item
@@ -507,6 +510,8 @@ export default class EditorIconManager extends IconManager {
 				this.plugin.refreshManagers('tag');
 			}))
 		);
+
+		this.addColorMenu([tag]);
 
 		// Remove icon / Reset color
 		if (tag.icon || tag.color) {

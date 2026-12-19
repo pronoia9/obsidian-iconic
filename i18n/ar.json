@@ -17,6 +17,9 @@
 		"removeIcons": "إزالة {#} أيقونات",
 		"resetColor": "إعادة تعيين اللون",
 		"resetColors": "إعادة تعيين {#} ألوان",
+		"defaultColor": "افتراضي",
+		"noColor": "بدون لون",
+		"customColor": "لون مخصص",
 		"editRule": "تعديل القاعدة..."
 	},
 	"iconPicker": {
@@ -51,7 +54,8 @@
 			"blue": "أزرق",
 			"purple": "أرجواني",
 			"pink": "وردي",
-			"gray": "رمادي"
+			"gray": "رمادي",
+			"accent": "لون التمييز"
 		}
 	},
 	"usageChecker": {

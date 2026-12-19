@@ -140,16 +140,22 @@ export default class IconColorComponent extends ColorComponent {
 	 */
 	showColorOptions(x: number, y: number): void {
 		const menu = new Menu();
-		for (const [color, display] of this.colorOptions) {
+		IconColorComponent.addPresets(menu, this.colorOptions, this.color, color => {
+			this.setColor(color === this.color ? null : color);
+		});
+		this.colorEl?.addClass('has-active-menu');
+		menu.onHide(() => this.colorEl?.removeClass('has-active-menu'));
+		menu.showAtPosition({ x, y });
+	}
+
+	/** Use the same swatches in the icon picker and the context menu. */
+	static addPresets(menu: Menu, options: [string, string][], current: string | null | undefined, select: (color: string) => void): void {
+		for (const [color, display] of options) {
 			menu.addItem(menuItem => { menuItem
 				.setTitle(display)
 				.setIcon('lucide-paint-bucket')
-				.setSection('color')
-				.setChecked(color === this.color)
-				.onClick(() => {
-					this.color = (color === this.color) ? null : color;
-					this.setColor(this.color);
-				});
+				.setChecked(color === current)
+				.onClick(() => select(color));
 				// @ts-expect-error Private API
 				const iconEl: unknown = menuItem.iconEl;
 				if (iconEl instanceof HTMLElement) {
@@ -157,9 +163,6 @@ export default class IconColorComponent extends ColorComponent {
 				}
 			});
 		}
-		this.colorEl?.addClass('has-active-menu');
-		menu.onHide(() => this.colorEl?.removeClass('has-active-menu'));
-		menu.showAtPosition({ x, y });
 	}
 
 	/**

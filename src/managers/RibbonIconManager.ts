@@ -202,6 +202,8 @@ export default class RibbonIconManager extends IconManager {
 			}))
 		);
 
+		this.addColorMenu([ribbonItem], menu);
+
 		// Remove icon / Reset color
 		if (ribbonItem.icon || ribbonItem.color) {
 			menu?.addItem(menuItem => menuItem

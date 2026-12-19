@@ -84,7 +84,7 @@ export default class FileIconManager extends IconManager {
 
 			// Check for an icon ruling
 			const page = file.items ? 'folder' : 'file';
-			const rule = this.plugin.ruleManager?.checkRuling(page, file.id, unloading) ?? file;
+			const rule = this.plugin.ruleManager?.getDisplayRule(page, file.id, unloading) ?? file;
 
 			if (file.items) {
 				// Refresh children immediately if folder is expanded
@@ -240,6 +240,8 @@ export default class FileIconManager extends IconManager {
 				}
 			})
 		);
+
+		this.addColorMenu(files);
 
 		// Remove icon(s) / Reset color(s)
 		const anyIcons = files.some(file => file.icon);

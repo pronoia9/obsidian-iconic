@@ -17,6 +17,9 @@
 		"removeIcons": "删除 {#} 个图标",
 		"resetColor": "重置颜色",
 		"resetColors": "重置 {#} 种颜色",
+		"defaultColor": "默认",
+		"noColor": "无",
+		"customColor": "自定义颜色",
 		"editRule": "编辑规则……"
 	},
 	"iconPicker": {
@@ -51,7 +54,8 @@
 			"blue": "蓝色",
 			"purple": "紫色",
 			"pink": "粉红色",
-			"gray": "灰色"
+			"gray": "灰色",
+			"accent": "强调色"
 		}
 	},
 	"usageChecker": {

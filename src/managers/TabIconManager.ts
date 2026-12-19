@@ -27,7 +27,7 @@ export default class TabIconManager extends IconManager {
 					const iconEl = item.iconEl;
 					if (!(iconEl instanceof HTMLElement)) return;
 					const rule = tab.category === 'file'
-						? this.plugin.ruleManager?.checkRuling('file', tab.id) ?? tab
+						? this.plugin.ruleManager?.getDisplayRule('file', tab.id) ?? tab
 						: tab;
 					rule.iconDefault = rule.iconDefault ?? 'lucide-file';
 					this.refreshIcon(rule, iconEl);
@@ -76,7 +76,7 @@ export default class TabIconManager extends IconManager {
 
 			// Check for an icon ruling
 			const rule = tab.category === 'file'
-				? this.plugin.ruleManager?.checkRuling('file', tab.id, unloading) ?? tab
+				? this.plugin.ruleManager?.getDisplayRule('file', tab.id, unloading) ?? tab
 				: tab;
 
 			if (tab.isRoot && this.plugin.isSettingEnabled('clickableIcons')) {
@@ -216,6 +216,8 @@ export default class TabIconManager extends IconManager {
 			}))
 		);
 
+		this.addColorMenu([tab]);
+
 		// Remove icon / Reset color
 		if (tab.icon || tab.color) {
 			this.plugin.menuManager?.addItem(item => item
@@ -246,6 +248,8 @@ export default class TabIconManager extends IconManager {
 				this.plugin.refreshManagers('file');
 			}))
 		);
+
+		this.addColorMenu([file]);
 
 		// Remove icon / Reset color
 		if (file.icon || file.color) {

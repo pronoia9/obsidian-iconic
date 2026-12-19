@@ -1,8 +1,8 @@
 import { RGB } from 'obsidian';
 
 /**
- * 9 basic colors and their Obsidian CSS variables.
- * @see {@link https://docs.obsidian.md/Reference/CSS+variables/Foundations/Colors}
+ * Named colors and their Obsidian CSS variables.
+ * @see {@link https://docs.obsidian.md/css/colors}
  */
 export const COLORS = new Map<string, string>([
 	['red', '--color-red'],
@@ -14,6 +14,7 @@ export const COLORS = new Map<string, string>([
 	['purple', '--color-purple'],
 	['pink', '--color-pink'],
 	['gray', '--color-base-70'],
+	['accent', '--color-accent'],
 ]);
 
 /**

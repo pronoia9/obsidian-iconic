@@ -17,6 +17,9 @@
 		"removeIcons": "Eliminar {#} íconos",
 		"resetColor": "Restablecer color",
 		"resetColors": "Restablecer {#} colores",
+		"defaultColor": "Predeterminado",
+		"noColor": "Ninguno",
+		"customColor": "Color personalizado",
 		"editRule": "Editar regla..."
 	},
 	"iconPicker": {
@@ -51,7 +54,8 @@
 			"blue": "Azul",
 			"purple": "Púrpura",
 			"pink": "Rosa",
-			"gray": "Gris"
+			"gray": "Gris",
+			"accent": "Acento"
 		}
 	},
 	"usageChecker": {

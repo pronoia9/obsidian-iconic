@@ -17,6 +17,9 @@
 		"removeIcons": "Видалити {#} значків",
 		"resetColor": "Скинути колір",
 		"resetColors": "Скинути {#} кольорів",
+		"defaultColor": "За замовчуванням",
+		"noColor": "Без кольору",
+		"customColor": "Власний колір",
 		"editRule": "Редагувати правило…"
 	},
 	"iconPicker": {
@@ -51,7 +54,8 @@
 			"blue": "Синій",
 			"purple": "Фіолетовий",
 			"pink": "Рожевий",
-			"gray": "Сірий"
+			"gray": "Сірий",
+			"accent": "Акцентний колір"
 		}
 	},
 	"usageChecker": {

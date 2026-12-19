@@ -1,4 +1,4 @@
-import { Command, Notice, Platform, Plugin, TAbstractFile, TFile, TFolder, View, WorkspaceFloating, WorkspaceLeaf, WorkspaceRoot, getIconIds, getLanguage, normalizePath } from 'obsidian';
+import { Command, Modal, Notice, Platform, Plugin, TAbstractFile, TFile, TFolder, View, WorkspaceFloating, WorkspaceLeaf, WorkspaceRoot, getIconIds, getLanguage, normalizePath } from 'obsidian';
 import IconicSettingTab from 'src/IconicSettingTab.js';
 import ObsidianUtils, { ObsidianBookmark, ObsidianTag, ObsidianProperty, ObsidianRibbonItem } from 'src/utils/ObsidianUtils.js';
 import ResourceUtils from 'src/utils/ResourceUtils.js';
@@ -48,6 +48,12 @@ const SECOND = 1000; // 1 second in millis
 export interface Icon {
 	icon: string | null;
 	color: string | null;
+}
+interface StoredIcon {
+	icon?: string;
+	color?: string;
+	/** The rule whose color was explicitly overridden. Absent color means no tint. */
+	colorRule?: string;
 }
 export interface Item extends Icon {
 	id: string;
@@ -111,7 +117,7 @@ interface IconicSettings {
 	},
 	appIcons: Record<string, { icon?: string, color?: string }>;
 	tabIcons: Record<string, { icon?: string, color?: string }>;
-	fileIcons: Record<string, { icon?: string, color?: string }>;
+	fileIcons: Record<string, StoredIcon>;
 	bookmarkIcons: Record<string, { icon?: string, color?: string }>;
 	tagIcons: Record<string, { icon?: string, color?: string }>;
 	propertyIcons: Record<string, { icon?: string, color?: string }>;
@@ -201,7 +207,7 @@ export default class IconicPlugin extends Plugin {
 	suggestionIconManager?: SuggestionIconManager;
 	suggestionDialogIconManager?: SuggestionDialogIconManager;
 	dialogCommands: Command[] = [];
-	readonly openIconPickers = new Set<IconPicker>();
+	readonly openIconPickers = new Set<Modal>();
 	private isSaving = false;
 
 	/**
@@ -515,6 +521,9 @@ export default class IconicPlugin extends Plugin {
 		}
 		if (categories.includes('folder')) {
 			managers.add(this.fileIconManager);
+			managers.add(this.bookmarkIconManager);
+		}
+		if (categories.some(category => ['group', 'search', 'graph', 'url'].includes(category))) {
 			managers.add(this.bookmarkIconManager);
 		}
 		if (categories.includes('tag')) {
@@ -1041,6 +1050,41 @@ export default class IconicPlugin extends Plugin {
 		};
 	}
 
+	/** Change only the color, preserving each item's latest icon even after a dialog was open. */
+	saveIconColor(items: Item[], color: string | null): void {
+		const { appIcons, tabIcons, fileIcons, bookmarkIcons, tagIcons, propertyIcons, ribbonIcons } = this.settings;
+		const stores = {
+			app: appIcons, tab: tabIcons, file: fileIcons, folder: fileIcons,
+			group: bookmarkIcons, search: bookmarkIcons, graph: bookmarkIcons, url: bookmarkIcons,
+			tag: tagIcons, property: propertyIcons, ribbon: ribbonIcons,
+		};
+		const changed = new Set<Category>();
+		const tint = color === 'none' ? null : color;
+		for (const { category, id } of items) {
+			if (category === 'rule') continue;
+			const store = stores[category];
+			this.updateIconSetting(store, id, store[id]?.icon ?? null, tint);
+			changed.add(category);
+
+			// Only an explicit choice overrides a status color, and only for that rule.
+			// None suppresses its tint. Default removes the override altogether.
+			if (category === 'file' || category === 'folder') {
+				const rule = this.ruleManager?.checkRuling(category, id);
+				if (rule?.color && color !== null) {
+					(fileIcons[id] ??= {}).colorRule = rule.id;
+				} else if (fileIcons[id]) {
+					delete fileIcons[id].colorRule;
+				}
+			}
+		}
+		if (changed.size === 0) return;
+		void this.saveSettings();
+		for (const page of ['file', 'folder'] as const) {
+			if (changed.has(page)) this.ruleManager?.triggerRulings(page, 'color');
+		}
+		this.refreshManagers(...changed);
+	}
+
 	/**
 	 * Save app icon changes to settings.
 	 */
@@ -1182,14 +1226,17 @@ export default class IconicPlugin extends Plugin {
 	/**
 	 * Update icon in a given settings object.
 	 */
-	private updateIconSetting(settings: Record<string, Partial<{ icon?: string, color?: string }>>, itemId: string, icon: string | null, color: string | null): void {
+	private updateIconSetting(settings: Record<string, StoredIcon>, itemId: string, icon: string | null, color: string | null): void {
 		if (icon || color) {
 			if (!settings[itemId]) settings[itemId] = {};
 
 			if (icon) settings[itemId].icon = icon;
 			else delete settings[itemId].icon;
 			if (color) settings[itemId].color = color;
-			else delete settings[itemId].color;
+			else {
+				delete settings[itemId].color;
+				delete settings[itemId].colorRule;
+			}
 		} else {
 			delete settings[itemId];
 		}

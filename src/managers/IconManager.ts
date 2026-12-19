@@ -1,5 +1,7 @@
-import { App, setIcon } from 'obsidian';
+import { App, Menu, setIcon } from 'obsidian';
 import IconicPlugin, { Item, Icon, ICONS, EMOJIS } from 'src/IconicPlugin.js';
+import { buildColorMenu } from 'src/components/IconColorMenu.js';
+import MenuManager from 'src/managers/MenuManager.js';
 import ColorUtils from 'src/utils/ColorUtils.js';
 
 /**
@@ -17,6 +19,10 @@ export default abstract class IconManager {
 	constructor(plugin: IconicPlugin) {
 		this.app = plugin.app;
 		this.plugin = plugin;
+	}
+
+	protected addColorMenu(items: Item[], menu: Menu | MenuManager | undefined = this.plugin.menuManager): void {
+		if (items.length) menu?.addItem(parent => buildColorMenu(parent, this.plugin, items));
 	}
 
 	/**

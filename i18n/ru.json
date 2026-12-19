@@ -17,6 +17,9 @@
 		"removeIcons": "Удалить {#} значков",
 		"resetColor": "Сбросить цвет",
 		"resetColors": "Сбросить {#} цветов",
+		"defaultColor": "По умолчанию",
+		"noColor": "Без цвета",
+		"customColor": "Свой цвет",
 		"editRule": "Изменить правило..."
 	},
 	"iconPicker": {
@@ -51,7 +54,8 @@
 			"blue": "Синий",
 			"purple": "Фиолетовый",
 			"pink": "Розовый",
-			"gray": "Серый"
+			"gray": "Серый",
+			"accent": "Акцентный цвет"
 		}
 	},
 	"usageChecker": {

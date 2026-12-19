@@ -82,7 +82,7 @@ export default class SuggestionDialogIconManager extends IconManager {
 			case 'file': {
 				if (!(value.file instanceof TFile)) break;
 				const file = this.plugin.getFileItem(value.file.path);
-				const rule = this.plugin.ruleManager?.checkRuling('file', file.id) ?? file;
+				const rule = this.plugin.ruleManager?.getDisplayRule('file', file.id) ?? file;
 				if (rule.icon || rule.color) {
 					const iconEl = el.find('.iconic-icon') ?? el.createDiv();
 					el.prepend(iconEl);
@@ -95,7 +95,7 @@ export default class SuggestionDialogIconManager extends IconManager {
 				const oBmark = value.item;
 				if (oBmark.type === 'file' && oBmark.path) {
 					const file = this.plugin.getFileItem(oBmark.path);
-					const rule = this.plugin.ruleManager?.checkRuling('file', file.id) ?? file;
+					const rule = this.plugin.ruleManager?.getDisplayRule('file', file.id) ?? file;
 					if (rule.icon || rule.color) {
 						const iconEl = el.find('.iconic-icon') ?? el.createDiv();
 						this.refreshIcon(rule, iconEl);
@@ -117,7 +117,7 @@ export default class SuggestionDialogIconManager extends IconManager {
 			case 'file': {
 				if (!(value.file instanceof TFile)) break;
 				const file = this.plugin.getFileItem(value.file.path);
-				const rule = this.plugin.ruleManager?.checkRuling('file', file.id) ?? file;
+				const rule = this.plugin.ruleManager?.getDisplayRule('file', file.id) ?? file;
 				if (rule.icon || rule.color) {
 					const iconEl = el.find('.iconic-icon') ?? el.createDiv();
 					el.prepend(iconEl);
@@ -130,7 +130,7 @@ export default class SuggestionDialogIconManager extends IconManager {
 				const oBmark = value.item;
 				if ((oBmark.type === 'file' || oBmark.type === 'folder') && oBmark.path) {
 					const file = this.plugin.getFileItem(oBmark.path);
-					const rule = this.plugin.ruleManager?.checkRuling(oBmark.type, file.id) ?? file;
+					const rule = this.plugin.ruleManager?.getDisplayRule(oBmark.type, file.id) ?? file;
 					if (rule.icon || rule.color) {
 						const iconEl = el.find('.iconic-icon') ?? el.createDiv();
 						el.prepend(iconEl);
@@ -147,7 +147,7 @@ export default class SuggestionDialogIconManager extends IconManager {
 				// Distinguish between file tabs and plugin tabs
 				if (!PLUGIN_TAB_TYPES.includes(tabType) && value.file instanceof TFile) {
 					const file = this.plugin.getFileItem(value.file.path);
-					const rule = this.plugin.ruleManager?.checkRuling('file', file.id) ?? file;
+					const rule = this.plugin.ruleManager?.getDisplayRule('file', file.id) ?? file;
 					if (rule.icon || rule.color) {
 						const iconEl = el.find('.iconic-icon') ?? el.createDiv();
 						el.prepend(iconEl);
@@ -175,7 +175,7 @@ export default class SuggestionDialogIconManager extends IconManager {
 
 		const itemEl = el.find('.another-quick-switcher__item');
 		const file = this.plugin.getFileItem(value.file.path);
-		const rule = this.plugin.ruleManager?.checkRuling('file', file.id) ?? file;
+		const rule = this.plugin.ruleManager?.getDisplayRule('file', file.id) ?? file;
 
 		if (rule.icon || rule.color) {
 			const iconEl = itemEl.find('.iconic-icon') ?? itemEl.createDiv();
@@ -200,7 +200,7 @@ export default class SuggestionDialogIconManager extends IconManager {
 		}
 
 		const folder = this.plugin.getFileItem(value.item.path);
-		const rule = this.plugin.ruleManager?.checkRuling('folder', folder.id) ?? folder;
+		const rule = this.plugin.ruleManager?.getDisplayRule('folder', folder.id) ?? folder;
 
 		if (rule.icon || rule.color) {
 			const iconEl = el.find('.iconic-icon') ?? el.createDiv();

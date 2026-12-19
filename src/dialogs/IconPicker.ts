@@ -247,17 +247,7 @@ export default class IconPicker extends Modal {
 			)
 			.addComponent(controlEl => new IconColorComponent(controlEl)
 				.setColor(this.color ?? null)
-				.setColorOptions({
-					red: STRINGS.iconPicker.colors.red,
-					orange: STRINGS.iconPicker.colors.orange,
-					yellow: STRINGS.iconPicker.colors.yellow,
-					green: STRINGS.iconPicker.colors.green,
-					cyan: STRINGS.iconPicker.colors.cyan,
-					blue: STRINGS.iconPicker.colors.blue,
-					purple: STRINGS.iconPicker.colors.purple,
-					pink: STRINGS.iconPicker.colors.pink,
-					gray: STRINGS.iconPicker.colors.gray,
-				})
+				.setColorOptions(STRINGS.iconPicker.colors)
 				.onColorChange(color => {
 					this.color = color;
 					this.resetButton.toggleVisibility(color !== null)

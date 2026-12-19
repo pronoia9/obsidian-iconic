@@ -289,6 +289,15 @@ export default class RuleManager {
 		}
 	}
 
+	/** Keep display colors local to the item. The rule itself is shared and editable. */
+	getDisplayRule(page: Category, itemId: string, unloading?: boolean): RuleItem | null {
+		const rule = this.checkRuling(page, itemId, unloading);
+		if (!rule) return null;
+		const saved = this.plugin.settings.fileIcons[itemId];
+		const color = rule.color && saved?.colorRule !== rule.id ? rule.color : saved?.color ?? null;
+		return { ...rule, color };
+	}
+
 	/**
 	 * Update rulings for a given page, and return true if this changes any rulings.
 	 */

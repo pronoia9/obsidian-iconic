@@ -91,7 +91,7 @@ export default class BookmarkIconManager extends IconManager {
 			// Check for an icon ruling
 			let rule: RuleItem | BookmarkItem = bmark;
 			if (bmark.category === 'file' || bmark.category === 'folder') {
-				rule = this.plugin.ruleManager?.checkRuling(bmark.category, bmark.id, unloading) ?? bmark;
+				rule = this.plugin.ruleManager?.getDisplayRule(bmark.category, bmark.id, unloading) ?? bmark;
 				if (bmark.category === 'folder') rule.iconDefault = 'lucide-folder';
 			}
 
@@ -229,6 +229,8 @@ export default class BookmarkIconManager extends IconManager {
 				}
 			})
 		);
+
+		this.addColorMenu(selectedBmarks.length > 1 ? selectedBmarks : [clickedBmark]);
 
 		// Remove icon(s) / Reset color(s)
 		const anyRemovable = selectedBmarks.some(bmark => bmark.icon || bmark.color);
