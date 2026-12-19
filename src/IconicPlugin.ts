@@ -1063,7 +1063,9 @@ export default class IconicPlugin extends Plugin {
 		for (const { category, id } of items) {
 			if (category === 'rule') continue;
 			const store = stores[category];
-			this.updateIconSetting(store, id, store[id]?.icon ?? null, tint);
+			const icon = store[id]?.icon;
+			if (!icon) continue; // The icon may have been removed while the picker was open.
+			this.updateIconSetting(store, id, icon, tint);
 			changed.add(category);
 
 			// Only an explicit choice overrides a status color, and only for that rule.

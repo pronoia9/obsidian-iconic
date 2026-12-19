@@ -22,7 +22,9 @@ export default abstract class IconManager {
 	}
 
 	protected addColorMenu(items: Item[], menu: Menu | MenuManager | undefined = this.plugin.menuManager): void {
-		if (items.length) menu?.addItem(parent => buildColorMenu(parent, this.plugin, items));
+		// Default and rule-provided icons have no manual assignment to recolor.
+		const assigned = items.filter(item => item.icon);
+		if (assigned.length) menu?.addItem(parent => buildColorMenu(parent, this.plugin, assigned));
 	}
 
 	/**

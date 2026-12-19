@@ -31,7 +31,9 @@ Secondary-click an item from the list above, then click `Change icon` from the m
 
 Every icon is searchable by name and keywords, which you can view by hovering over (or long-touching) that icon. You can filter between icons and/or emojis by clicking the toggle buttons at the bottom. When you're ready, click an icon to select it immediately.
 
-To recolor an icon, secondary-click the item and choose `Change color`. The ten presets follow your [Obsidian theme](https://docs.obsidian.md/css/colors), including its accent color. Choose `Custom color…` to pick a fixed color or enter a hex code. When you select several items, each keeps its own icon.
+To recolor an icon you assigned, secondary-click the item and choose `Change color`. This option appears only when at least one selected item has an assigned icon or emoji. It skips items with only a default icon or an icon supplied by a rule.
+
+The ten presets follow your [Obsidian theme](https://docs.obsidian.md/css/colors), including its accent color. Choose `Custom color…` to pick a fixed color or enter a hex code.
 
 Choose `Default` to clear your color choice and follow the active rule or theme. If a rule supplies a color, `None` lets you keep its icon without the tint. Choosing a different color here overrides that rule’s color only for the selected items.
 
