@@ -1,4 +1,6 @@
-import { TFile } from 'obsidian';
+import { TFile, TFolder } from 'obsidian';
+import VaultFormulas from 'src/formula/VaultFormulas.js';
+import type { FormulaPage } from 'src/formula/Expression.js';
 import IconicPlugin, { Category, Item, FileItem, ICONS, EMOJIS, STRINGS } from 'src/IconicPlugin.js';
 import ObsidianUtils from 'src/utils/ObsidianUtils.js';
 
@@ -28,9 +30,11 @@ export default class RuleManager {
 	private readonly fileTriggers = new Set<RuleTrigger>();
 	private readonly folderTriggers = new Set<RuleTrigger>();
 	private triggerTimerId?: number;
+	private readonly formulas: VaultFormulas;
 
 	constructor(plugin: IconicPlugin) {
 		this.plugin = plugin;
+		this.formulas = new VaultFormulas(plugin.app, paths => this.refreshPaths(paths));
 
 		// Fix any duplicate rule IDs
 		const fileRuleIds = new Set<string>();
@@ -236,7 +240,7 @@ export default class RuleManager {
 		let ruleObj = ruleObjects.find(rule => rule.id === newRule.id);
 		if (!ruleObj) {
 			ruleObj = { id: newRule.id };
-			ruleObjects.push({ id: newRule.id });
+			ruleObjects.push(ruleObj);
 		}
 
 		if (newRule.name) ruleObj.name = newRule.name;
@@ -302,118 +306,72 @@ export default class RuleManager {
 	 * Update rulings for a given page, and return true if this changes any rulings.
 	 */
 	updateRulings(page: Category): boolean {
-		const now = new Date(); // Use this timestamp to check any chronological conditions
-		const enabledRules = this.getRules(page).filter(rule => rule.enabled);
-
-		// If no rules are enabled, clear out the rulings
-		if (enabledRules.length === 0) {
-			switch (page) {
-				case 'file': {
-					if (this.fileRulings.size > 0) {
-						this.fileRulings.clear();
-						this.fileTriggers.clear();
-						return true;
-					}
-					break;
-				}
-				case 'folder': {
-					if (this.folderRulings.size > 0) {
-						this.folderRulings.clear();
-						this.folderTriggers.clear();
-						return true;
-					}
-					break;
-				}
-			}
-			return false;
-		}
-
-		let currentRule: RuleItem | undefined;
-		let matchedRule: RuleItem | undefined;
-		let anyRulingsChanged = false;
-
-		switch (page) {
-			case 'file': {
-				const files = this.plugin.getFileItems().filter(file => !file.items);
-				// Prune file rulings (remove files that no longer exist)
-				const existingIds = files.map(file => file.id);
-				for (const [fileId] of this.fileRulings) {
-					if (!existingIds.contains(fileId)) {
-						this.fileRulings.delete(fileId);
-						anyRulingsChanged = true;
-					}
-				}
-				// Update file rulings
-				for (const file of files) {
-					// Judge whether a rule matches this file
-					matchedRule = undefined;
-					for (const rule of enabledRules) {
-						if (this.judgeFile(file, rule, now)) {
-							matchedRule = rule;
-							break;
-						}
-					}
-					// Compare against any current ruling
-					currentRule = this.fileRulings.get(file.id);
-					if (matchedRule) {
-						this.fileRulings.set(file.id, matchedRule);
-						anyRulingsChanged = anyRulingsChanged || RuleManager.distinguish(currentRule, matchedRule);
-					} else if (currentRule) {
-						this.fileRulings.delete(file.id);
-						anyRulingsChanged = anyRulingsChanged || true;
-					}
-				}
-				// Update file triggers
-				this.fileTriggers.clear();
-				for (const enabledRule of enabledRules) {
-					for (const condition of enabledRule.conditions) {
-						this.updateTriggers(page, condition);
-					}
-				}
-				break;
-			}
-			case 'folder': {
-				const folders = this.plugin.getFileItems().filter(folder => folder.items);
-				// Prune folder rulings (remove folders that no longer exist)
-				const folderIds = folders.map(folder => folder.id);
-				for (const [folderId] of this.folderRulings) {
-					if (!folderIds.contains(folderId)) {
-						this.folderRulings.delete(folderId);
-						anyRulingsChanged = true;
-					}
-				}
-				// Update folder rulings
-				for (const folder of folders) {
-					matchedRule = undefined;
-					// Judge whether a rule matches this folder
-					for (const enabledRule of enabledRules) {
-						if (this.judgeFile(folder, enabledRule, now)) {
-							matchedRule = enabledRule;
-							break;
-						}
-					}
-					// Compare against any current ruling
-					currentRule = this.folderRulings.get(folder.id);
-					if (matchedRule) {
-						this.folderRulings.set(folder.id, matchedRule);
-						anyRulingsChanged = anyRulingsChanged || RuleManager.distinguish(currentRule, matchedRule);
-					} else if (currentRule) {
-						this.folderRulings.delete(folder.id);
-						anyRulingsChanged = anyRulingsChanged || true;
-					}
-				}
-				// Update folder triggers
-				this.folderTriggers.clear();
-				for (const enabledRule of enabledRules) {
-					for (const condition of enabledRule.conditions) {
-						this.updateTriggers(page, condition);
-					}
-				}
-				break;
+		if (page !== 'file' && page !== 'folder') return false;
+		const rules = this.getRules(page).filter(rule => rule.enabled);
+		const triggers = page === 'file' ? this.fileTriggers : this.folderTriggers;
+		const rulings = page === 'file' ? this.fileRulings : this.folderRulings;
+		const sources = new Set<string>();
+		triggers.clear();
+		for (const rule of rules) {
+			for (const condition of rule.conditions) {
+				if (condition.source === 'formula') sources.add(condition.value);
+				else this.updateTriggers(page, condition);
 			}
 		}
+		this.formulas.retain(page, sources);
 
-		return anyRulingsChanged;
+		const now = new Date();
+		const existing = new Set<string>();
+		let changed = false;
+		if (rules.length) {
+			for (const item of this.items(page)) {
+				existing.add(item.id);
+				if (this.updateItem(item, rules, rulings, now)) changed = true;
+			}
+		}
+		for (const id of rulings.keys()) {
+			if (!existing.has(id)) {
+				rulings.delete(id);
+				changed = true;
+			}
+		}
+		return changed;
+	}
+
+	private *items(page: FormulaPage): Iterable<FileItem> {
+		for (const item of this.plugin.app.vault.getAllLoadedFiles()) {
+			if (item.path === '/' || (item instanceof TFolder) !== (page === 'folder')) continue;
+			yield this.plugin.getRuleItem(item);
+		}
+	}
+
+	private updateItem(item: FileItem, rules: RuleItem[], rulings: Map<string, RuleItem>, now: Date): boolean {
+		const previous = rulings.get(item.id);
+		const next = rules.find(rule => this.judgeFile(item, rule, now));
+		if (next) rulings.set(item.id, next);
+		else rulings.delete(item.id);
+		return RuleManager.distinguish(previous, next);
+	}
+
+	/** A referenced note can affect a different file or a folder. Recheck only those items. */
+	private refreshPaths(paths: Set<string>): void {
+		const now = new Date();
+		const changed: FormulaPage[] = [];
+		for (const page of ['file', 'folder'] as const) {
+			const rules = this.getRules(page).filter(rule => rule.enabled);
+			const rulings = page === 'file' ? this.fileRulings : this.folderRulings;
+			let refresh = false;
+			for (const path of paths) {
+				const item = this.plugin.app.vault.getAbstractFileByPath(path);
+				if (!item || (item instanceof TFolder) !== (page === 'folder')) {
+					if (rulings.delete(path)) refresh = true;
+				} else if (this.updateItem(this.plugin.getRuleItem(item), rules, rulings, now)) {
+					refresh = true;
+				}
+			}
+			if (refresh) changed.push(page);
+		}
+		if (changed.length) this.plugin.refreshManagers(...changed);
 	}
 
 	/**
@@ -536,32 +494,12 @@ export default class RuleManager {
 		return false;
 	}
 
-	/**
-	 * Judge how many files match a given rule.
-	 * @param ignoreEnabled Ignore whether the rule is enabled.
-	 */
-	judgeFiles(rule: RuleItem, now: Date, ignoreEnabled?: true): FileItem[] {
-		const files = this.plugin.getFileItems().filter(file => !file.items);
+	/** The editor checks a draft, even if its rule is currently disabled. */
+	preview(page: FormulaPage, rule: RuleItem, formulas: VaultFormulas): FileItem[] {
 		const matches: FileItem[] = [];
-		for (const file of files) {
-			if (this.judgeFile(file, rule, now, ignoreEnabled)) {
-				matches.push(file);
-			}
-		}
-		return matches.sort((a, b) => a.id.localeCompare(b.id));
-	}
-
-	/**
-	 * Judge how many folders match a given rule.
-	 * @param ignoreEnabled Ignore whether the rule is enabled.
-	 */
-	judgeFolders(rule: RuleItem, now: Date, ignoreEnabled?: true): FileItem[] {
-		const folders = this.plugin.getFileItems().filter(file => file.items);
-		const matches: FileItem[] = [];
-		for (const folder of folders) {
-			if (this.judgeFile(folder, rule, now, ignoreEnabled)) {
-				matches.push(folder);
-			}
+		const now = new Date();
+		for (const item of this.items(page)) {
+			if (this.judgeFile(item, rule, now, true, formulas)) matches.push(item);
 		}
 		return matches.sort((a, b) => a.id.localeCompare(b.id));
 	}
@@ -570,7 +508,7 @@ export default class RuleManager {
 	 * Judge whether a given file matches a given rule.
 	 * @param ignoreEnabled Ignore whether the rule is enabled.
 	 */
-	judgeFile(file: FileItem, rule: RuleItem, now: Date, ignoreEnabled?: true): boolean {
+	judgeFile(file: FileItem, rule: RuleItem, now: Date, ignoreEnabled?: true, formulas = this.formulas): boolean {
 		if (!file.id || rule.conditions.length === 0) return false;
 		if (!rule.enabled && !ignoreEnabled) return false;
 		const { basename, filename, extension, path, tree } = this.plugin.splitFilePath(file.id);
@@ -581,6 +519,15 @@ export default class RuleManager {
 			: null;
 
 		for (const condition of rule.conditions) {
+			if (condition.source === 'formula') {
+				const matched = formulas.check(tAbstractFile, condition.value);
+				// A pending, missing or invalid input must never satisfy a None rule.
+				if (matched === undefined && rule.match !== 'any') return false;
+				if (rule.match === 'all' && !matched) return false;
+				if (rule.match === 'any' && matched) return true;
+				if (rule.match === 'none' && matched) return false;
+				continue;
+			}
 			let isConditionMatched = false;
 			let source: boolean | number | string | (string | null)[] | null | undefined = undefined;
 			const isNegated = condition.operator.startsWith('!');
@@ -999,6 +946,7 @@ export default class RuleManager {
 	 * Stop the trigger timer.
 	 */
 	unload(): void {
+		this.formulas.destroy();
 		activeWindow.clearTimeout(this.triggerTimerId);
 	}
 }

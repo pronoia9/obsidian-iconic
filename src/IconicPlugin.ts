@@ -465,6 +465,8 @@ export default class IconicPlugin extends Plugin {
 	 */
 	async onExternalSettingsChange(): Promise<void> {
 		await this.loadSettings();
+		this.ruleManager?.updateRulings('file');
+		this.ruleManager?.updateRulings('folder');
 		this.refreshManagers();
 		this.refreshBody();
 	}
@@ -759,7 +761,7 @@ export default class IconicPlugin extends Plugin {
 	/**
 	 * Create file definition.
 	 */
-	private defineFileItem(tFile: TAbstractFile | null, fileId: string, unloading?: boolean): FileItem {
+	private defineFileItem(tFile: TAbstractFile | null, fileId: string, unloading?: boolean, includeChildren = true): FileItem {
 		const { filename, basename, extension } = this.splitFilePath(fileId);
 		const fileIcon = this.settings.fileIcons[fileId] ?? {};
 		let iconDefault = null;
@@ -788,9 +790,14 @@ export default class IconicPlugin extends Plugin {
 			icon: unloading ? null : fileIcon.icon ?? null,
 			color: unloading ? null : fileIcon.color ?? null,
 			items: tFile instanceof TFolder
-				? tFile.children.map(tChild => this.defineFileItem(tChild, tChild.path, unloading))
+				? includeChildren ? tFile.children.map(tChild => this.defineFileItem(tChild, tChild.path, unloading)) : []
 				: null,
 		}
+	}
+
+	/** Rule matching needs only this item. Avoid rebuilding every subtree for each preview. */
+	getRuleItem(item: TAbstractFile): FileItem {
+		return this.defineFileItem(item, item.path, false, false);
 	}
 
 	/**

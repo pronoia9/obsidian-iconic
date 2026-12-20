@@ -712,3 +712,94 @@ body[data-theme="Terminal"] .workspace-leaf-content:is([data-type="file-explorer
 body[data-theme="Ukiyo"] .workspace-leaf > .workspace-leaf-content[data-type="file-explorer"] > .nav-files-container.node-insert-event {
 	padding: var(--size-4-1) var(--size-4-3) var(--size-4-6) var(--size-4-3);
 }
+
+/* Formula conditions keep the drag handle, source, help and trash on one row. */
+.iconic-condition-formula > .setting-item-control {
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr) auto auto;
+	gap: var(--size-4-2);
+	min-width: 0;
+}
+.iconic-condition-formula :is(.iconic-control-column, .iconic-dropdown-row, .iconic-formula) {
+	display: contents;
+}
+.iconic-condition.iconic-condition-formula select.dropdown {
+	width: fit-content;
+	max-width: 100%;
+}
+.iconic-formula-help {
+	gap: var(--size-4-2);
+	--icon-size: var(--icon-s);
+}
+.iconic-formula-help > span:first-child {
+	display: flex;
+}
+.iconic-formula-body {
+	grid-column: 1 / -1;
+	grid-row: 2;
+	min-width: 0;
+	text-align: start;
+}
+.iconic-formula-body textarea.iconic-formula-input {
+	display: block;
+	width: 100%;
+	min-height: 4.5em;
+	height: auto;
+	box-sizing: border-box;
+	resize: vertical;
+	font-family: var(--font-monospace);
+	font-size: var(--font-ui-small);
+	line-height: 1.5;
+	direction: ltr;
+	text-align: left;
+}
+.iconic-formula-status {
+	margin-top: var(--size-4-1);
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller);
+	overflow-wrap: anywhere;
+}
+.iconic-formula-status.is-error {
+	color: var(--text-error);
+}
+.iconic-formula-suggestions {
+	margin-top: var(--size-4-1);
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--radius-s);
+	max-height: min(22vh, 13em);
+	overflow-y: auto;
+	overscroll-behavior: contain;
+}
+.iconic-formula-suggestions > [role="option"],
+.iconic-formula-reference .suggestion-item {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: var(--size-2-1);
+	padding: var(--size-4-2) var(--size-4-3);
+	font-size: var(--font-ui-small);
+	white-space: normal;
+	overflow-wrap: anywhere;
+	cursor: var(--cursor-link);
+}
+.iconic-formula-suggestions > [aria-selected="true"] {
+	background-color: var(--background-modifier-hover);
+	box-shadow: inset 3px 0 var(--interactive-accent);
+}
+.iconic-formula-suggestions > [role="option"]:hover {
+	background-color: var(--background-modifier-hover);
+}
+.iconic-formula-suggestions strong,
+.iconic-formula-reference .suggestion-item strong,
+.iconic-formula-reference .suggestion-item code {
+	font-family: var(--font-monospace);
+	direction: ltr;
+	text-align: left;
+	white-space: pre-wrap;
+}
+.iconic-formula-reference .suggestion-item code {
+	color: var(--text-accent);
+}
+.iconic-formula-suggestions > [role="option"] > div {
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller);
+}

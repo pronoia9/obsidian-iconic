@@ -1,4 +1,4 @@
-import { ButtonComponent, Modal, Platform, Setting, TextComponent } from 'obsidian';
+import { ButtonComponent, Modal, Platform, Scope, Setting, TextComponent } from 'obsidian';
 import IconicPlugin, { Category, Icon, Item, FileItem, STRINGS } from 'src/IconicPlugin.js';
 import { RuleItem, ConditionItem } from 'src/managers/RuleManager.js';
 import IconManager from 'src/managers/IconManager.js';
@@ -7,6 +7,8 @@ import IconPicker from 'src/dialogs/IconPicker.js';
 import ConditionSetting from 'src/components/ConditionSetting.js';
 import ConditionValueSuggest from 'src/components/ConditionValueSuggest.js';
 import RuleNameSuggest from 'src/components/RuleNameSuggest.js';
+import FormulaEditor from 'src/components/FormulaEditor.js';
+import VaultFormulas from 'src/formula/VaultFormulas.js';
 
 export type OperatorValueType = 'text' | 'regex' | 'number' | 'datetime' | 'date' | 'time' | 'weekday' | 'month' | 'color' | 'hex';
 
@@ -26,6 +28,7 @@ const FILE_SOURCES = [
 	'modified',
 	'clock',
 	'properties',
+	'formula',
 ];
 
 const FOLDER_SOURCES = [
@@ -37,6 +40,7 @@ const FOLDER_SOURCES = [
 	'created',
 	'modified',
 	'clock',
+	'formula',
 ];
 
 const TEXT_OPERATORS = [
@@ -456,6 +460,10 @@ export default class RuleEditor extends Modal {
 	private scrollerEl!: HTMLElement;
 	private nameField!: TextComponent;
 	private matchesButton!: ButtonComponent;
+	private saveButton!: ButtonComponent;
+	private readonly editors = new Map<ConditionSetting, FormulaEditor>();
+	private draft?: VaultFormulas;
+	private previewTimer?: number;
 
 	private constructor(plugin: IconicPlugin, page: Category, rule: RuleItem, callback: RuleEditorCallback | null) {
 		super(plugin.app);
@@ -464,6 +472,15 @@ export default class RuleEditor extends Modal {
 		this.page = page;
 		this.rule = window.structuredClone(rule);
 		this.callback = callback;
+		// Handle the completion list before Modal's built-in Escape binding.
+		this.scope = new Scope(this.scope);
+		this.scope.register([], 'Escape', () => {
+			for (const editor of this.editors.values()) {
+				if (editor.handleEscape()) return false;
+			}
+			this.close();
+			return false;
+		});
 
 		// Allow hotkeys in dialog
 		for (const command of this.plugin.dialogCommands) if (command.callback) {
@@ -545,7 +562,7 @@ export default class RuleEditor extends Modal {
 					buttonEls.forEach(buttonEl => buttonEl.removeClass('iconic-button-selected'));
 					button.buttonEl.addClass('iconic-button-selected');
 					this.rule.match = 'all';
-					void this.updateMatchesButton();
+					this.updateMatchesButton();
 				});
 				buttonEls.push(button.buttonEl);
 			})
@@ -557,7 +574,7 @@ export default class RuleEditor extends Modal {
 					buttonEls.forEach(buttonEl => buttonEl.removeClass('iconic-button-selected'));
 					button.buttonEl.addClass('iconic-button-selected');
 					this.rule.match = 'any';
-					void this.updateMatchesButton();
+					this.updateMatchesButton();
 				});
 				buttonEls.push(button.buttonEl);
 			})
@@ -569,7 +586,7 @@ export default class RuleEditor extends Modal {
 					buttonEls.forEach(buttonEl => buttonEl.removeClass('iconic-button-selected'));
 					button.buttonEl.addClass('iconic-button-selected');
 					this.rule.match = 'none';
-					void this.updateMatchesButton();
+					this.updateMatchesButton();
 				});
 				buttonEls.push(button.buttonEl);
 			});
@@ -621,15 +638,15 @@ export default class RuleEditor extends Modal {
 			);
 
 		// [Save]
-		new ButtonComponent(Platform.isPhone ? this.modalEl : buttonContainerEl)
+		this.saveButton = new ButtonComponent(Platform.isPhone ? this.modalEl : buttonContainerEl)
 			.setButtonText(STRINGS.iconPicker.save)
-			.onClick(() => this.closeAndSave(this.rule))
-			.buttonEl.addClasses(Platform.isPhone
-				? ['modal-nav-action', 'mod-cta']
-				: ['mod-cta']
-			);
+			.onClick(() => this.closeAndSave(this.rule));
+		this.saveButton.buttonEl.addClasses(Platform.isPhone
+			? ['modal-nav-action', 'mod-cta']
+			: ['mod-cta']
+		);
 
-		void this.updateMatchesButton();
+		this.updateMatchesButton();
 	}
 
 	/**
@@ -638,19 +655,21 @@ export default class RuleEditor extends Modal {
 	private appendCondition(condition: ConditionItem): void {
 		const condSetting: ConditionSetting = new ConditionSetting(this.scrollerEl, condition)
 			.onSourceChange(source => {
+				if (source === 'formula' || condition.source === 'formula') condition.value = '';
 				this.setConditionSource(condSetting, source);
 				this.setConditionOperator(condSetting, condition.operator);
 				this.setConditionValue(condSetting, condition.value);
-				void this.updateMatchesButton();
+				this.editors.get(condSetting)?.focus();
+				this.updateMatchesButton();
 			})
 			.onOperatorChange(operator => {
 				this.setConditionOperator(condSetting, operator);
 				this.setConditionValue(condSetting, condition.value);
-				void this.updateMatchesButton();
+				this.updateMatchesButton();
 			})
 			.onValueChange(value => {
 				this.setConditionValue(condSetting, value);
-				void this.updateMatchesButton();
+				this.updateMatchesButton();
 			})
 			.onRemove(() => this.removeCondition(condSetting))
 			.onDragStart((x, y) => this.onDragStart(condSetting, x, y))
@@ -663,13 +682,17 @@ export default class RuleEditor extends Modal {
 		this.setConditionValue(condSetting, condition.value);
 		this.scrollerEl.append(condSetting.settingEl);
 
-		void this.updateMatchesButton();
+		this.updateMatchesButton();
 	}
 
 	/**
 	 * Set the source of a condition setting, updating its dropdown box.
 	 */
 	private setConditionSource(setting: ConditionSetting, source: string): void {
+		this.removeEditor(setting);
+		setting.settingEl.toggleClass('iconic-condition-formula', source === 'formula');
+		if (source === 'formula') setting.opDropdown.selectEl.remove();
+		else setting.srcDropdown.selectEl.after(setting.opDropdown.selectEl);
 		setting.condition.source = source;
 		setting.srcDropdown.setValue(source);
 
@@ -703,7 +726,7 @@ export default class RuleEditor extends Modal {
 			// Populate source dropdown
 			setting.srcDropdown.selectEl.empty();
 			for (const source of sources) {
-				const label = STRINGS.ruleEditor.source[source as keyof typeof STRINGS.ruleEditor.source]
+				const label = source === 'formula' ? 'Formula' : STRINGS.ruleEditor.source[source as keyof typeof STRINGS.ruleEditor.source];
 				setting.srcDropdown.addOption(source, label);
 			}
 			// Preserve the selected source if possible
@@ -723,6 +746,10 @@ export default class RuleEditor extends Modal {
 	 * Set the operator of a condition setting, updating its dropdown box.
 	 */
 	private setConditionOperator(setting: ConditionSetting, operator: string): void {
+		if (setting.condition.source === 'formula') {
+			setting.condition.operator = '';
+			return;
+		}
 		const oldValueType = OPERATOR_VALUE_TYPES[setting.condition.operator];
 		setting.condition.operator = operator;
 
@@ -776,6 +803,20 @@ export default class RuleEditor extends Modal {
 	 */
 	private setConditionValue(setting: ConditionSetting, value: string): void {
 		setting.condition.value = value;
+		// On phones the trash button is outside the column containing the fields.
+		const before = setting.removeEl.parentElement === setting.ctrlContainerEl ? setting.removeEl : null;
+		if (setting.condition.source === 'formula') {
+			setting.valInput.inputEl.remove();
+			setting.valDropdown.selectEl.remove();
+			const container = setting.ctrlContainerEl.createDiv();
+			setting.ctrlContainerEl.insertBefore(container, before);
+			const editor = new FormulaEditor(container, this.page === 'folder' ? 'folder' : 'file', value, text => {
+				setting.condition.value = text;
+				this.updateMatchesButton();
+			}, this.app);
+			this.editors.set(setting, editor);
+			return;
+		}
 
 		const valueType = OPERATOR_VALUE_TYPES[setting.condition.operator];
 
@@ -844,7 +885,7 @@ export default class RuleEditor extends Modal {
 			setting.valInput.setValue(setting.condition.value);
 			// Insert element if not present
 			if (!setting.ctrlContainerEl.contains(setting.valInput.inputEl)) {
-				setting.ctrlContainerEl.insertBefore(setting.valInput.inputEl, setting.removeEl);
+				setting.ctrlContainerEl.insertBefore(setting.valInput.inputEl, before);
 			}
 		} else {
 			// Remove element
@@ -863,7 +904,7 @@ export default class RuleEditor extends Modal {
 			}
 			// Insert element if not present
 			if (!setting.ctrlContainerEl.contains(setting.valDropdown.selectEl)) {
-				setting.ctrlContainerEl.insertBefore(setting.valDropdown.selectEl, setting.removeEl);
+				setting.ctrlContainerEl.insertBefore(setting.valDropdown.selectEl, before);
 			}
 
 			// Preserve the selected value if possible
@@ -997,30 +1038,61 @@ export default class RuleEditor extends Modal {
 	 * Remove a condition from the rule object.
 	 */
 	private removeCondition(setting: ConditionSetting): void {
+		this.removeEditor(setting);
 		setting.settingEl.remove();
 		this.rule.conditions.remove(setting.condition);
-		void this.updateMatchesButton();
+		this.updateMatchesButton();
 	}
 
-	/**
-	 * Update number displayed on the matches button.
-	 */
-	private async updateMatchesButton(): Promise<void> {
-		if (!(this.matchesButton instanceof ButtonComponent)) return;
+	private removeEditor(setting: ConditionSetting): void {
+		this.editors.get(setting)?.destroy();
+		this.editors.delete(setting);
+	}
 
-		// Show a loading spinner if check takes longer than 100ms
-		const timeoutId = this.modalEl.win.setTimeout(() => {
-			// @ts-expect-error (Private API)
-			this.matchesButton.setLoading(true);
-			this.matchesButton.setDisabled(true);
-		}, 100);
-
-		// Update matches
-		switch (this.page) {
-			case 'file': this.matches = this.plugin.ruleManager!.judgeFiles(this.rule, new Date(), true); break;
-			case 'folder': this.matches = this.plugin.ruleManager!.judgeFolders(this.rule, new Date(), true); break;
+	/** Validate immediately but wait for a pause before searching the vault. */
+	private updateMatchesButton(): void {
+		if (!this.matchesButton) return;
+		window.clearTimeout(this.previewTimer);
+		const page = this.page === 'folder' ? 'folder' : 'file';
+		const invalid = Array.from(this.editors.values()).some(editor => !editor.valid);
+		this.saveButton.setDisabled(invalid);
+		this.matchesButton.setDisabled(true);
+		this.matches = [];
+		const sources = new Set(this.rule.conditions.filter(c => c.source === 'formula').map(c => c.value));
+		this.draft?.retain(page, sources);
+		if (invalid) {
+			this.matchesButton.setButtonText(STRINGS.ruleEditor.buttonNoMatches);
+			return;
 		}
-		this.modalEl.win.clearTimeout(timeoutId);
+
+		this.draft ??= new VaultFormulas(this.app, () => {
+			if (!this.draft?.pending && this.previewTimer === undefined) this.previewMatches();
+		});
+		this.draft.regexInterrupted = false;
+		if (sources.size) {
+			this.matchesButton.setButtonText('Checking…');
+			this.previewTimer = window.setTimeout(() => {
+				this.previewTimer = undefined;
+				this.previewMatches();
+			}, 220);
+		} else {
+			this.previewTimer = undefined;
+			this.previewMatches();
+		}
+	}
+
+	private previewMatches(): void {
+		if (!this.draft || !this.plugin.ruleManager || this.saveButton.buttonEl.disabled) return;
+		const page = this.page === 'folder' ? 'folder' : 'file';
+		this.matches = this.plugin.ruleManager.preview(page, this.rule, this.draft);
+		if (this.draft.pending) {
+			this.matchesButton.setDisabled(true).setButtonText('Checking…');
+			return;
+		}
+		if (this.draft.regexInterrupted) {
+			this.matchesButton.setDisabled(true).setButtonText('Regex interrupted');
+			return;
+		}
 
 		// Update button text
 		switch (this.matches.length) {
@@ -1033,8 +1105,6 @@ export default class RuleEditor extends Modal {
 				break;
 			}
 		}
-		// @ts-expect-error (Private API)
-		this.matchesButton.setLoading(false);
 		this.matchesButton.setDisabled(this.matches.length === 0);
 	}
 
@@ -1042,6 +1112,14 @@ export default class RuleEditor extends Modal {
 	 * Close dialog while passing rule settings to original callback.
 	 */
 	private closeAndSave(rule: RuleItem | null): void {
+		if (rule) {
+			for (const editor of this.editors.values()) {
+				if (!editor.valid) {
+					editor.focus();
+					return;
+				}
+			}
+		}
 		this.close();
 		if (rule) rule.name = this.nameField.getValue() || rule.name; // Prevent untitled rules
 		if (this.callback) this.callback(rule);
@@ -1051,6 +1129,11 @@ export default class RuleEditor extends Modal {
 	 * @override
 	 */
 	onClose(): void {
+		window.clearTimeout(this.previewTimer);
+		this.draft?.destroy();
+		this.draft = undefined;
+		for (const editor of this.editors.values()) editor.destroy();
+		this.editors.clear();
 		this.contentEl.empty();
 		// Clean up any drag ghosts left hanging when dialog is closed
 		for (const ghostEl of this.modalEl.doc.body.findAll(':scope > .iconic-condition-dragger')) {

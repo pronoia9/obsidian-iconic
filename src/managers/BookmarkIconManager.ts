@@ -270,12 +270,12 @@ export default class BookmarkIconManager extends IconManager {
 					.setTitle(STRINGS.menu.editRule)
 					.setIcon('lucide-image-play')
 					.setSection('icon')
-					.onClick(() => RuleEditor.open(this.plugin, 'file', rule, newRule => {
+					.onClick(() => RuleEditor.open(this.plugin, clickedBmark.category, rule, newRule => {
 						const isRulingChanged = newRule
-							? this.plugin.ruleManager?.saveRule('file', newRule)
-							: this.plugin.ruleManager?.deleteRule('file', rule.id);
+							? this.plugin.ruleManager?.saveRule(clickedBmark.category, newRule)
+							: this.plugin.ruleManager?.deleteRule(clickedBmark.category, rule.id);
 						if (isRulingChanged) {
-							this.plugin.refreshManagers('file');
+							this.plugin.refreshManagers(clickedBmark.category);
 						}
 					}));
 				});
