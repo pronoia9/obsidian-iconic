@@ -66,6 +66,8 @@ export default class FileIconManager extends IconManager {
 	 * Refresh all file icons.
 	 */
 	refreshIcons(unloading?: boolean): void {
+		// A queued expansion still holds the old icons and could overwrite this refresh.
+		window.clearTimeout(this.refreshTimerId);
 		const files = this.plugin.getFileItems(unloading);
 		const itemEls = this.containerEl?.findAll(':scope > .tree-item');
 		if (itemEls) this.refreshChildIcons(files, itemEls, unloading);

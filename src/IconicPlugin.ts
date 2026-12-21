@@ -3,7 +3,7 @@ import IconicSettingTab from 'src/IconicSettingTab.js';
 import ObsidianUtils, { ObsidianBookmark, ObsidianTag, ObsidianProperty, ObsidianRibbonItem } from 'src/utils/ObsidianUtils.js';
 import ResourceUtils from 'src/utils/ResourceUtils.js';
 import MenuManager from 'src/managers/MenuManager.js';
-import RuleManager, { RuleTrigger } from 'src/managers/RuleManager.js';
+import RuleManager from 'src/managers/RuleManager.js';
 import IconManager from 'src/managers/IconManager.js';
 import AppIconManager from 'src/managers/AppIconManager.js';
 import TabIconManager from 'src/managers/TabIconManager.js';
@@ -1114,13 +1114,7 @@ export default class IconicPlugin extends Plugin {
 	 * Save file icon changes to settings.
 	 */
 	saveFileIcon(file: FileItem, icon: string | null, color: string | null): void {
-		const triggers: Set<RuleTrigger> = new Set();
-		const fileBase = this.settings.fileIcons[file.id];
-		if (icon !== fileBase?.icon) triggers.add('icon');
-		if (color !== fileBase?.color) triggers.add('color');
-		this.updateIconSetting(this.settings.fileIcons, file.id, icon, color);
-		void this.saveSettings();
-		this.ruleManager?.triggerRulings('file', ...triggers);
+		this.saveFileAndBookmarkIcons([file], icon, color);
 	}
 
 	/**
@@ -1129,40 +1123,14 @@ export default class IconicPlugin extends Plugin {
 	 * @param color If undefined, leave colors unchanged
 	 */
 	saveFileIcons(files: FileItem[], icon: string | null | undefined, color: string | null | undefined): void {
-		const triggers: Set<RuleTrigger> = new Set();
-		for (const file of files) {
-			if (icon !== undefined) file.icon = icon;
-			if (color !== undefined) file.color = color;
-			const bmarkBase = this.settings.fileIcons[file.id];
-			if (icon !== bmarkBase?.icon) triggers.add('icon');
-			if (color !== bmarkBase?.color) triggers.add('color');
-			this.updateIconSetting(this.settings.fileIcons, file.id, file.icon, file.color);
-		}
-		void this.saveSettings();
-		this.ruleManager?.triggerRulings('file', ...triggers);
+		this.saveFileAndBookmarkIcons(files, icon, color);
 	}
 
 	/**
 	 * Save bookmark icon changes to settings.
 	 */
 	saveBookmarkIcon(bmark: BookmarkItem, icon: string | null, color: string | null): void {
-		const triggers: Set<RuleTrigger> = new Set();
-		switch (bmark.category) {
-			case 'file': // Fallthrough
-			case 'folder': {
-				const bmarkBase = this.settings.fileIcons[bmark.id];
-				if (icon !== bmarkBase?.icon) triggers.add('icon');
-				if (color !== bmarkBase?.color) triggers.add('color');
-				this.updateIconSetting(this.settings.fileIcons, bmark.id, icon, color);
-				break;
-			}
-			default: {
-				this.updateIconSetting(this.settings.bookmarkIcons, bmark.id, icon, color);
-				break;
-			}
-		}
-		void this.saveSettings();
-		this.ruleManager?.triggerRulings('file', ...triggers);
+		this.saveFileAndBookmarkIcons([bmark], icon, color);
 	}
 
 	/**
@@ -1171,27 +1139,24 @@ export default class IconicPlugin extends Plugin {
 	 * @param color If undefined, leave colors unchanged
 	 */
 	saveBookmarkIcons(bmarks: BookmarkItem[], icon: string | null | undefined, color: string | null | undefined): void {
-		const triggers: Set<RuleTrigger> = new Set();
-		for (const bmark of bmarks) {
-			if (icon !== undefined) bmark.icon = icon;
-			if (color !== undefined) bmark.color = color;
-			switch (bmark.category) {
-				case 'file': // Fallthrough
-				case 'folder': {
-					const bmarkBase = this.settings.fileIcons[bmark.id];
-					if (icon !== bmarkBase?.icon) triggers.add('icon');
-					if (color !== bmarkBase?.color) triggers.add('color');
-					this.updateIconSetting(this.settings.fileIcons, bmark.id, bmark.icon, bmark.color);
-					break;
-				}
-				default: {
-					this.updateIconSetting(this.settings.bookmarkIcons, bmark.id, bmark.icon, bmark.color);
-					break;
-				}
-			}
+		this.saveFileAndBookmarkIcons(bmarks, icon, color);
+	}
+
+	/** File and folder bookmarks share their icon settings and rulings with the explorer. */
+	private saveFileAndBookmarkIcons(items: (FileItem | BookmarkItem)[], icon: string | null | undefined, color: string | null | undefined): void {
+		const paths = new Set<string>();
+		for (const { id, category } of items) {
+			const isPath = category === 'file' || category === 'folder';
+			const store = isPath ? this.settings.fileIcons : this.settings.bookmarkIcons;
+			const saved = store[id];
+			const nextIcon = icon === undefined ? saved?.icon ?? null : icon;
+			const nextColor = color === undefined ? saved?.color ?? null : color;
+			this.updateIconSetting(store, id, nextIcon, nextColor);
+			if (isPath) paths.add(id);
 		}
 		void this.saveSettings();
-		this.ruleManager?.triggerRulings('file', ...triggers);
+		// The caller repaints immediately. Recheck the edited paths against their new settings first.
+		if (paths.size) this.ruleManager?.updatePathRulings(paths);
 	}
 
 	/**

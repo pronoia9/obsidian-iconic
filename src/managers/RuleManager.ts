@@ -34,7 +34,10 @@ export default class RuleManager {
 
 	constructor(plugin: IconicPlugin) {
 		this.plugin = plugin;
-		this.formulas = new VaultFormulas(plugin.app, paths => this.refreshPaths(paths));
+		this.formulas = new VaultFormulas(plugin.app, paths => {
+			const changed = this.updatePathRulings(paths);
+			if (changed.length) this.plugin.refreshManagers(...changed);
+		});
 
 		// Fix any duplicate rule IDs
 		const fileRuleIds = new Set<string>();
@@ -353,8 +356,8 @@ export default class RuleManager {
 		return RuleManager.distinguish(previous, next);
 	}
 
-	/** A referenced note can affect a different file or a folder. Recheck only those items. */
-	private refreshPaths(paths: Set<string>): void {
+	/** Recheck just these files and folders, returning the pages that need a repaint. */
+	updatePathRulings(paths: Set<string>): FormulaPage[] {
 		const now = new Date();
 		const changed: FormulaPage[] = [];
 		for (const page of ['file', 'folder'] as const) {
@@ -371,7 +374,7 @@ export default class RuleManager {
 			}
 			if (refresh) changed.push(page);
 		}
-		if (changed.length) this.plugin.refreshManagers(...changed);
+		return changed;
 	}
 
 	/**
