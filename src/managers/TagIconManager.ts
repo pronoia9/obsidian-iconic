@@ -28,7 +28,8 @@ export default class TagIconManager extends IconManager {
 		if (leaf.getViewState().type !== 'tag') return;
 
 		this.stopMutationObserver(this.containerEl);
-		this.containerEl = leaf.view.containerEl.find(':scope > .tag-container > div');
+		// The tag tree may sit inside a .view-content wrapper.
+		this.containerEl = leaf.view.containerEl.find('.tag-container > div');
 		this.setMutationsObserver(this.containerEl, {
 			subtree: true,
 			childList: true,
